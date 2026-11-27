@@ -2,7 +2,7 @@
 ## Overview
 An AI-powered tool that finds and analyzes financial statements about a company. Phase 2 (REST API with hardcoded data, no database yet). Do not introduce AI components or later-phase features unless asked
 ## Tech stack
-Installed: FastAPI, uvicorn, Python 3.13.3. Planned but not implemented: PostgreSQL, pgvector, OpenDART, LLM/RAG, AWS. Without it, Claude Code doesn't know these are coming, and with them listed as installed it might assume they already exist.
+Installed: FastAPI, uvicorn, Python 3.13.3. Planned but not implemented: PostgreSQL, pgvector, OpenDART, LLM/RAG, AWS.
 ## Commands
 Run from the project root:
 ```bash
@@ -14,11 +14,11 @@ No test suite yet.
 ## Project layout
 - `app/main.py` — FastAPI app; includes the API router
 - `app/api/router.py` — APIRouter with prefix `/api/v1`; includes feature routers
-- `app/api/v1/` — routers (HTTP layer), one file per domain (e.g. `companies.py`)
-- `app/schemas/` — Pydantic models (e.g. `company.py`)
+- `app/api/v1/` — routers (HTTP layer), one file per domain (e.g. `companies.py`, `financial_statements.py`)
+- `app/schemas/` — Pydantic models (e.g. `company.py`, `financial_statement.py`)
+- `app/services/` — business logic, one file per domain, only where needed (e.g. `financial_statement_service.py`)
 - `app/repositories/` — data access, one file per domain (e.g. `company_repository.py`); currently returns hardcoded data
 - `app/core/` — configuration
-- `app/services/` — planned, not yet present
 - `tests/`, `alembic/` — present but not yet in use
 
 ## Architecture rules
@@ -26,12 +26,12 @@ No test suite yet.
 - Routers handle HTTP only: read path/query parameters and request bodies, call the layer below, and convert the result into an HTTP response (status code + `response_model`). No business logic in routers.
 - Services contain business logic: rules and decisions about the domain (e.g. deciding when stored financial data is stale and must be refreshed from OpenDART). Services know nothing about HTTP.
 - Repositories handle data access only: the only layer that knows where and how data is stored (hardcoded lists now, PostgreSQL later). No business rules, no HTTP.
-- Current shortcut: routers call repositories directly, skipping the service layer. Acceptable for now because there is no business logic yet; a service would only pass calls through.
 - Introduce a service layer when a route needs logic beyond a single repository call (combining sources, applying rules, coordinating multiple repositories). Do not create pass-through services.
-- Not-found handling: repositories return `None` when an item does not exist; the router checks for `None` and raises `HTTPException(status_code=404)`. Only routers raise `HTTPException`.
+- Current state: `financial_statements.py` calls `financial_statement_service.py`, which coordinates two repositories (checks the company exists, then fetches its statements). `companies.py` calls `company_repository.py` directly because each of its routes is a single repository call; a company service would only pass calls through.
+- Not-found handling: the layer below the router (repository or service) returns `None` when an item does not exist; the router checks for `None` and raises `HTTPException(status_code=404)`. Only routers raise `HTTPException`.
+- Empty collections are not "not found": a collection for an existing parent returns `[]` and the route responds 200 with `[]`.
 
 ## Conventions
-- Follow PEP 8; no spaces around `=` in keyword arguments
 - Type hints on every function signature, including return types
 - Files end with a newline
 - Route function naming: `get_<item>` for one resource, `list_<items>` for collections
