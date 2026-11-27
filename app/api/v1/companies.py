@@ -1,15 +1,17 @@
 from fastapi import APIRouter, HTTPException
 from app.schemas.company import Company
-from app.repositories.company_repository import get_all_companies
-from app.repositories.company_repository import find_company
+from app.repositories.company_repository import get_all_companies, find_company
 
 router = APIRouter()
+
+
 @router.get("/companies", response_model=list[Company])
-def list_companies():
+def list_companies() -> list[Company]:
     return get_all_companies()
 
+
 @router.get("/companies/{corp_code}", response_model=Company)
-def get_company(corp_code: str):
+def get_company(corp_code: str) -> Company:
     company = find_company(corp_code)
     if company is None:
         raise HTTPException(
@@ -17,3 +19,5 @@ def get_company(corp_code: str):
             detail="Company not found"
         )
     return company
+
+
