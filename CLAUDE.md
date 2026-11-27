@@ -1,6 +1,13 @@
 # FinSight AI
 ## Overview
 An AI-powered tool that finds and analyzes financial statements about a company. Phase 2 (REST API with hardcoded data, no database yet). Do not introduce AI components or later-phase features unless asked
+## Roadmap
+1. Project setup — done
+2. REST API with hardcoded data — current (done: `GET /companies`, `GET /companies/{corp_code}`, `GET /companies/{corp_code}/financial-statements`)
+3. Database — PostgreSQL with Alembic migrations; only the repositories change
+4. Real data — fetch financial statements from OpenDART into the database
+5. AI analysis — LLM/RAG over financial documents with pgvector
+6. Deployment — Docker and AWS
 ## Tech stack
 Installed: FastAPI, uvicorn, Python 3.13.3. Planned but not implemented: PostgreSQL, pgvector, OpenDART, LLM/RAG, AWS.
 ## Commands
