@@ -1,0 +1,15 @@
+from app.schemas.financial_statement import FinancialStatement
+
+def get_all_financial_statements() -> list[FinancialStatement]: 
+    return [
+        FinancialStatement(corp_code="00126380", year=2024, revenue=300, net_income=100, total_assets=1000),
+        FinancialStatement(corp_code="00126380", year=2025, revenue=250, net_income=50, total_assets=1050),
+        FinancialStatement(corp_code="00112882", year=2024, revenue=100, net_income=20, total_assets=500)
+]
+
+def find_financial_statements(corp_code:str) -> list[FinancialStatement]:
+    results = []
+    for financial_statement in get_all_financial_statements():
+        if financial_statement.corp_code == corp_code:
+            results.append(financial_statement)
+    return results
