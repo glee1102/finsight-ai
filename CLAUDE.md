@@ -9,7 +9,7 @@ An AI-powered tool that finds and analyzes financial statements about a company.
 5. AI analysis — LLM/RAG over financial documents with pgvector
 6. Deployment — Docker and AWS
 ## Tech stack
-Installed: FastAPI, uvicorn, Python 3.13.3. Planned but not implemented: PostgreSQL, pgvector, OpenDART, LLM/RAG, AWS.
+Installed: FastAPI, uvicorn, pytest, httpx2 (for FastAPI's `TestClient`), Python 3.13.3. Dependencies are pinned in `requirements.txt` (regenerate with `pip freeze > requirements.txt` after installing or removing a package). Planned but not implemented: PostgreSQL, pgvector, OpenDART, LLM/RAG, AWS.
 ## Commands
 Run from the project root:
 ```bash
@@ -17,7 +17,11 @@ source .venv/bin/activate
 uvicorn app.main:app --reload
 ```
 API docs: http://127.0.0.1:8000/docs
-No test suite yet.
+
+Run tests (use `python -m pytest`, not `pytest`, so `app` is importable from the project root):
+```bash
+python -m pytest -v
+```
 ## Project layout
 - `app/main.py` — FastAPI app; includes the API router
 - `app/api/router.py` — APIRouter with prefix `/api/v1`; includes feature routers
@@ -26,7 +30,8 @@ No test suite yet.
 - `app/services/` — business logic, one file per domain, only where needed (e.g. `financial_statement_service.py`)
 - `app/repositories/` — data access, one file per domain (e.g. `company_repository.py`); currently returns hardcoded data
 - `app/core/` — shared cross-layer code: configuration, domain exceptions (`exceptions.py`)
-- `tests/`, `alembic/` — present but not yet in use
+- `tests/` — pytest tests, one file per domain (e.g. `test_financial_statements.py`); tests send requests through the whole app with `TestClient`
+- `alembic/` — present but not yet in use
 
 ## Architecture rules
 - Layering: Router → Service → Repository → Database
@@ -49,4 +54,5 @@ No test suite yet.
 - Routers import service modules, not functions (`from app.services import financial_statement_service`), so route names like `get_financial_statement` cannot shadow the service function
 - Layer function prefixes: repositories `find_...` (lookup, returns `None`/`[]`), services `get_...` (applies rules, raises)
 - Naming across layers: `companies.py` → `company_service.py` → `company_repository.py`
-- Commit messages follow Conventional Commits (`feat:`, `fix:`, `chore:`), imperative mood
+- Commit messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`), imperative mood
+- Test naming: `test_<route function>` for the success case, `test_<route function>_<case>` for others (e.g. `test_get_financial_statement_company_not_found`); expected values are hardcoded, never computed by the code under test
