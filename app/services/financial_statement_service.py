@@ -4,11 +4,11 @@ from app.repositories.financial_statement_repository import find_financial_state
 from app.core.exceptions import CompanyNotFoundError, FinancialStatementNotFoundError
 
 
-def get_financial_statements(corp_code: str) -> list[FinancialStatement]: #returns financial statements only if the company exists
+def get_financial_statements(corp_code: str, year: int | None = None) -> list[FinancialStatement]: #returns financial statements only if the company exists
     company = find_company(corp_code)
     if company is None:
         raise CompanyNotFoundError()
-    financial_statements = find_financial_statements(corp_code)
+    financial_statements = find_financial_statements(corp_code, year)
     return financial_statements
 
 

@@ -6,9 +6,9 @@ from app.core.exceptions import CompanyNotFoundError, FinancialStatementNotFound
 router = APIRouter()
 
 @router.get("/companies/{corp_code}/financial-statements", response_model=list[FinancialStatement])
-def list_financial_statements(corp_code: str) -> list[FinancialStatement]:
+def list_financial_statements(corp_code: str, year: int | None = None) -> list[FinancialStatement]:
     try: 
-        financial_statements = financial_statement_service.get_financial_statements(corp_code)
+        financial_statements = financial_statement_service.get_financial_statements(corp_code, year)
     except CompanyNotFoundError:
         raise HTTPException(
             status_code = 404,
