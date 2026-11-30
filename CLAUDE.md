@@ -3,7 +3,7 @@
 An AI-powered tool that finds and analyzes financial statements about a company. Phase 2 (REST API with hardcoded data, no database yet). Do not introduce AI components or later-phase features unless asked
 ## Roadmap
 1. Project setup — done
-2. REST API with hardcoded data — current (done: `GET /companies`, `GET /companies/{corp_code}`, `GET /companies/{corp_code}/financial-statements`)
+2. REST API with hardcoded data — current (done: `GET /companies`, `GET /companies/{corp_code}`, `GET /companies/{corp_code}/financial-statements`, `GET /companies/{corp_code}/financial-statements/{year}`)
 3. Database — PostgreSQL with Alembic migrations; only the repositories change
 4. Real data — fetch financial statements from OpenDART into the database
 5. AI analysis — LLM/RAG over financial documents with pgvector
@@ -25,7 +25,7 @@ No test suite yet.
 - `app/schemas/` — Pydantic models (e.g. `company.py`, `financial_statement.py`)
 - `app/services/` — business logic, one file per domain, only where needed (e.g. `financial_statement_service.py`)
 - `app/repositories/` — data access, one file per domain (e.g. `company_repository.py`); currently returns hardcoded data
-- `app/core/` — configuration
+- `app/core/` — shared cross-layer code: configuration, domain exceptions (`exceptions.py`)
 - `tests/`, `alembic/` — present but not yet in use
 
 ## Architecture rules
@@ -34,13 +34,19 @@ No test suite yet.
 - Services contain business logic: rules and decisions about the domain (e.g. deciding when stored financial data is stale and must be refreshed from OpenDART). Services know nothing about HTTP.
 - Repositories handle data access only: the only layer that knows where and how data is stored (hardcoded lists now, PostgreSQL later). No business rules, no HTTP.
 - Introduce a service layer when a route needs logic beyond a single repository call (combining sources, applying rules, coordinating multiple repositories). Do not create pass-through services.
-- Current state: `financial_statements.py` calls `financial_statement_service.py`, which coordinates two repositories (checks the company exists, then fetches its statements). `companies.py` calls `company_repository.py` directly because each of its routes is a single repository call; a company service would only pass calls through.
-- Not-found handling: the layer below the router (repository or service) returns `None` when an item does not exist; the router checks for `None` and raises `HTTPException(status_code=404)`. Only routers raise `HTTPException`.
+- Current state: `financial_statements.py` calls `financial_statement_service.py`, which coordinates two repositories (checks the company exists, then fetches its statements or one statement by year). `companies.py` calls `company_repository.py` directly because each of its routes is a single repository call; a company service would only pass calls through.
+- Not-found handling:
+  - Repositories return `None` when an item does not exist; they never raise.
+  - Services never use `None` to mean "not found": they raise a domain exception from `app/core/exceptions.py` (e.g. `CompanyNotFoundError`, `FinancialStatementNotFoundError`), one per distinct case. Return types therefore have no `| None` for not-found.
+  - Routers catch each domain exception and raise `HTTPException(status_code=404)` with a matching `detail`. A router that calls a repository directly (e.g. `companies.py`) checks for `None` instead.
+  - Only routers raise `HTTPException`.
 - Empty collections are not "not found": a collection for an existing parent returns `[]` and the route responds 200 with `[]`.
 
 ## Conventions
 - Type hints on every function signature, including return types
 - Files end with a newline
 - Route function naming: `get_<item>` for one resource, `list_<items>` for collections
+- Routers import service modules, not functions (`from app.services import financial_statement_service`), so route names like `get_financial_statement` cannot shadow the service function
+- Layer function prefixes: repositories `find_...` (lookup, returns `None`/`[]`), services `get_...` (applies rules, raises)
 - Naming across layers: `companies.py` → `company_service.py` → `company_repository.py`
 - Commit messages follow Conventional Commits (`feat:`, `fix:`, `chore:`), imperative mood
