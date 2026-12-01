@@ -67,3 +67,26 @@ def test_list_financial_statements_empty() -> None:
     response = client.get("/api/v1/companies/00112882/financial-statements")
     assert response.status_code == 200
     assert response.json() == []
+
+def test_list_financial_statements_by_year() -> None:
+    response = client.get("/api/v1/companies/00126380/financial-statements?year=2025")
+    assert response.status_code == 200
+    assert response.json() == [{
+        "corp_code": "00126380",
+        "year": 2025,
+        "revenue": 250,
+        "net_income": 50,
+        "total_assets": 1050,
+    }
+]
+
+def test_list_financial_statements_year_not_found() -> None:
+    response = client.get("/api/v1/companies/00126380/financial-statements?year=2030")
+    assert response.status_code == 200
+    assert response.json() == []
+    
+
+def test_list_financial_statements_invalid_year() -> None:
+    response = client.get("/api/v1/companies/00126380/financial-statements?year=abc")
+    assert response.status_code == 422
+
