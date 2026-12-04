@@ -1,15 +1,15 @@
 # FinSight AI
 ## Overview
-An AI-powered tool that finds and analyzes financial statements about a company. Phase 2 (REST API with hardcoded data, no database yet). Do not introduce AI components or later-phase features unless asked
+An AI-powered tool that finds and analyzes financial statements about a company. Phase 3 (moving from hardcoded data to PostgreSQL). Do not introduce AI components or later-phase features unless asked
 ## Roadmap
 1. Project setup — done
-2. REST API with hardcoded data — current (done: `GET /companies`, `GET /companies/{corp_code}`, `GET /companies/{corp_code}/financial-statements`, `GET /companies/{corp_code}/financial-statements/{year}`, optional `?year=` filter on the list route). Exit criteria met: every route has passing tests (so Phase 3's repository swap can be verified)
-3. Database — PostgreSQL with Alembic migrations; only the repositories change
+2. REST API with hardcoded data — done (`GET /companies`, `GET /companies/{corp_code}`, `GET /companies/{corp_code}/financial-statements`, `GET /companies/{corp_code}/financial-statements/{year}`, optional `?year=` filter on the list route). Exit criteria met: every route has passing tests (so Phase 3's repository swap can be verified)
+3. Database — current: PostgreSQL with Alembic migrations; only the repositories change (done: engine and session factory, ORM models, first migration creating `companies` and `financial_statements`; next: repositories query the database)
 4. Real data — fetch financial statements from OpenDART into the database
 5. AI analysis — LLM/RAG over financial documents with pgvector
 6. Deployment — Docker and AWS
 ## Tech stack
-Installed: FastAPI, uvicorn, pytest, httpx2 (for FastAPI's `TestClient`), Python 3.13.3. Dependencies are pinned in `requirements.txt` (regenerate with `pip freeze > requirements.txt` after installing or removing a package). Planned but not implemented: PostgreSQL, pgvector, OpenDART, LLM/RAG, AWS.
+Installed: FastAPI, uvicorn, pytest, httpx2 (for FastAPI's `TestClient`), python-dotenv, SQLAlchemy 2.x, psycopg 3 (`psycopg[binary]`), Alembic, PostgreSQL (Postgres.app, databases `finsight` and `finsight_test`), Python 3.13.3. Dependencies are pinned in `requirements.txt` (regenerate with `pip freeze > requirements.txt` after installing or removing a package). Database URLs come from `.env` (gitignored; keys listed in `.env.example`). Planned but not implemented: pgvector, OpenDART, LLM/RAG, AWS.
 ## Commands
 Run from the project root:
 ```bash
@@ -22,6 +22,12 @@ Run tests (use `python -m pytest`, not `pytest`, so `app` is importable from the
 ```bash
 python -m pytest -v
 ```
+
+Database migrations (read every generated migration before applying it):
+```bash
+alembic revision --autogenerate -m "<description>"
+alembic upgrade head
+```
 ## Project layout
 - `app/main.py` — FastAPI app; includes the API router
 - `app/api/router.py` — APIRouter with prefix `/api/v1`; includes feature routers
@@ -29,9 +35,10 @@ python -m pytest -v
 - `app/schemas/` — Pydantic models (e.g. `company.py`, `financial_statement.py`)
 - `app/services/` — business logic, one file per domain, only where needed (e.g. `financial_statement_service.py`)
 - `app/repositories/` — data access, one file per domain (e.g. `company_repository.py`); currently returns hardcoded data
-- `app/core/` — shared cross-layer code: configuration, domain exceptions (`exceptions.py`)
+- `app/core/` — shared cross-layer code: configuration (`config.py`, reads `.env`), engine and session factory (`database.py`), domain exceptions (`exceptions.py`)
+- `app/models/` — SQLAlchemy ORM models (`company.py`, `financial_statement.py`), all inheriting from the single `Base` in `base.py`
 - `tests/` — pytest tests, one file per domain (e.g. `test_financial_statements.py`); tests send requests through the whole app with `TestClient`
-- `alembic/` — present but not yet in use
+- `alembic/` — migrations; `env.py` takes the URL from `Config` and compares against `Base.metadata`, so every model must be imported there or autogenerate misses it (or drops its table)
 
 ## Architecture rules
 - Layering: Router → Service → Repository → Database
