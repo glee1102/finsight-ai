@@ -4,7 +4,7 @@ An AI-powered tool that finds and analyzes financial statements about a company.
 ## Roadmap
 1. Project setup — done
 2. REST API with hardcoded data — done (`GET /companies`, `GET /companies/{corp_code}`, `GET /companies/{corp_code}/financial-statements`, `GET /companies/{corp_code}/financial-statements/{year}`, optional `?year=` filter on the list route). Exit criteria met: every route has passing tests (so Phase 3's repository swap can be verified)
-3. Database — current: PostgreSQL with Alembic migrations; only the repositories change (done: engine and session factory, ORM models, first migration creating `companies` and `financial_statements`, repositories query the database with one `SessionLocal()` session per call)
+3. Database — current: PostgreSQL with Alembic migrations; only the repositories change (done: engine and session factory, ORM models, first migration creating `companies` and `financial_statements`, repositories query the database, one session per request via `Depends(get_db)`)
 4. Real data — fetch financial statements from OpenDART into the database
 5. AI analysis — LLM/RAG over financial documents with pgvector
 6. Deployment — Docker and AWS
@@ -35,7 +35,7 @@ alembic upgrade head
 - `app/schemas/` — Pydantic models (e.g. `company.py`, `financial_statement.py`)
 - `app/services/` — business logic, one file per domain, only where needed (e.g. `financial_statement_service.py`)
 - `app/repositories/` — data access, one file per domain (e.g. `company_repository.py`); query PostgreSQL through SQLAlchemy and return Pydantic schemas, never ORM objects
-- `app/core/` — shared cross-layer code: configuration (`config.py`, reads `.env`), engine and session factory (`database.py`), domain exceptions (`exceptions.py`)
+- `app/core/` — shared cross-layer code: configuration (`config.py`, reads `.env`), engine, session factory and the `get_db` request dependency (`database.py`), domain exceptions (`exceptions.py`)
 - `app/models/` — SQLAlchemy ORM models (`company.py`, `financial_statement.py`), all inheriting from the single `Base` in `base.py`
 - `tests/` — pytest tests, one file per domain (e.g. `test_financial_statements.py`); tests send requests through the whole app with `TestClient`; `conftest.py` points the app at `finsight_test`, then drops, recreates and seeds the tables once per test session (seed only the rows tests need)
 - `alembic/` — migrations; `env.py` takes the URL from `Config` and compares against `Base.metadata`, so every model must be imported there or autogenerate misses it (or drops its table)
@@ -47,6 +47,7 @@ alembic upgrade head
 - Repositories handle data access only: the only layer that knows where and how data is stored (PostgreSQL). No business rules, no HTTP.
 - Introduce a service layer when a route needs logic beyond a single repository call (combining sources, applying rules, coordinating multiple repositories). Do not create pass-through services.
 - Current state: `financial_statements.py` calls `financial_statement_service.py`, which coordinates two repositories (checks the company exists, then fetches its statements or one statement by year). `companies.py` calls `company_repository.py` directly because each of its routes is a single repository call; a company service would only pass calls through.
+- Sessions: one per request. Routers receive it with `session: Session = Depends(get_db)` and pass it, as the first argument, to services and repositories. Services and repositories take `session: Session` as their first parameter and never open or close a session; only `get_db` does.
 - Not-found handling:
   - Repositories return `None` when an item does not exist; they never raise.
   - Services never use `None` to mean "not found": they raise a domain exception from `app/core/exceptions.py` (e.g. `CompanyNotFoundError`, `FinancialStatementNotFoundError`), one per distinct case. Return types therefore have no `| None` for not-found.
