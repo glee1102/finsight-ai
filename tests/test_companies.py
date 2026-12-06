@@ -7,14 +7,14 @@ def test_list_companies() -> None:
     response = client.get("/api/v1/companies")
     assert response.status_code == 200
     assert response.json() == [{
-        "corp_code": "00126380", 
-        "corp_name": "Samsung Electronics",
-        "stock_code": "005930",
-    },
-    {
-        "corp_code": "00112882",
+        "corp_code": "00112882", 
         "corp_name": "Kyobo",
         "stock_code": None
+    },
+    {
+        "corp_code": "00126380",
+        "corp_name": "Samsung Electronics",
+        "stock_code": "005930"
     }
 ]
     
