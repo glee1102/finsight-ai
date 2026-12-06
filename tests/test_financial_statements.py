@@ -62,7 +62,7 @@ def test_list_financial_statements_company_not_found() -> None:
         "detail": "Company not found"
     }
 
-@pytest.mark.skip(reason="no company without statements in hardcoded data; add with Phase 3 fixtures")
+@pytest.mark.skip(reason="repository still returns hardcoded data; enable in Task 8c")
 def test_list_financial_statements_empty() -> None:
     response = client.get("/api/v1/companies/00112882/financial-statements")
     assert response.status_code == 200
