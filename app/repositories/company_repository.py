@@ -3,7 +3,7 @@ from app.core.database import SessionLocal
 from app.models.company import Company as CompanyModel
 from sqlalchemy import select
 
-def get_all_companies() -> list[Company]:
+def find_all_companies() -> list[Company]:
     with SessionLocal() as session:
         companies = []
         company_models = session.scalars(select(CompanyModel).order_by(CompanyModel.corp_code)).all()

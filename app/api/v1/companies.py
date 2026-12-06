@@ -1,13 +1,13 @@
 from fastapi import APIRouter, HTTPException
 from app.schemas.company import Company
-from app.repositories.company_repository import get_all_companies, find_company
+from app.repositories.company_repository import find_all_companies, find_company
 
 router = APIRouter()
 
 
 @router.get("/companies", response_model=list[Company])
 def list_companies() -> list[Company]:
-    return get_all_companies()
+    return find_all_companies()
 
 
 @router.get("/companies/{corp_code}", response_model=Company)
