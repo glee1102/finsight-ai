@@ -9,7 +9,13 @@ An AI-powered tool that finds and analyzes financial statements about a company.
 5. AI analysis — LLM/RAG over financial documents with pgvector
 6. Deployment — Docker and AWS
 ## Tech stack
-Installed: FastAPI, uvicorn, pytest, httpx2 (for FastAPI's `TestClient`), python-dotenv, SQLAlchemy 2.x, psycopg 3 (`psycopg[binary]`), Alembic, PostgreSQL (Postgres.app, databases `finsight` and `finsight_test`), Python 3.13.3. Dependencies are pinned in `requirements.txt` (regenerate with `pip freeze > requirements.txt` after installing or removing a package). Database URLs come from `.env` (gitignored; keys listed in `.env.example`). Planned but not implemented: pgvector, OpenDART, LLM/RAG, AWS.
+Installed: FastAPI, uvicorn, pytest, httpx2 (for FastAPI's `TestClient`), python-dotenv, SQLAlchemy 2.x, psycopg 3 (`psycopg[binary]`), Alembic, PostgreSQL (Postgres.app on macOS, PostgreSQL 16 from apt on WSL/Ubuntu; databases `finsight` and `finsight_test`), Python 3.13. Dependencies are pinned in `requirements.txt` (regenerate with `pip freeze > requirements.txt` after installing or removing a package). Database URLs come from `.env` (gitignored; keys listed in `.env.example`). Planned but not implemented: pgvector, OpenDART, LLM/RAG, AWS.
+## Setup on a new machine
+- Create the venv with `python3.13 -m venv .venv` (on Ubuntu/WSL the system `python3` is 3.12), then `pip install -r requirements.txt`
+- WSL/Ubuntu: `sudo apt-get install postgresql`, then `sudo -u postgres createuser --createdb $USER`, `createdb finsight`, `createdb finsight_test`. `sudo` needs a real terminal (it fails under Claude Code's `!` prefix)
+- Copy `.env.example` to `.env`. On WSL use socket URLs with no password (`postgresql+psycopg:///finsight`, `postgresql+psycopg:///finsight_test`); the app connects as the Linux user
+- Run `alembic upgrade head`, then the tests
+
 ## Commands
 Run from the project root:
 ```bash
