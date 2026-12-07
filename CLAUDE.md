@@ -9,7 +9,7 @@ An AI-powered tool that finds and analyzes financial statements about a company.
 5. AI analysis — LLM/RAG over financial documents with pgvector
 6. Deployment — Docker and AWS
 ## Tech stack
-Installed: FastAPI, uvicorn, pytest, httpx2 (for FastAPI's `TestClient`), python-dotenv, SQLAlchemy 2.x, psycopg 3 (`psycopg[binary]`), Alembic, PostgreSQL (Postgres.app on macOS, PostgreSQL 16 from apt on WSL/Ubuntu; databases `finsight` and `finsight_test`), Python 3.13. Dependencies are pinned in `requirements.txt` (regenerate with `pip freeze > requirements.txt` after installing or removing a package). Database URLs come from `.env` (gitignored; keys listed in `.env.example`). Planned but not implemented: pgvector, OpenDART, LLM/RAG, AWS.
+Installed: FastAPI, uvicorn, pytest, httpx2 (for FastAPI's `TestClient` and the OpenDART client), python-dotenv, SQLAlchemy 2.x, psycopg 3 (`psycopg[binary]`), Alembic, PostgreSQL (Postgres.app on macOS, PostgreSQL 16 from apt on WSL/Ubuntu; databases `finsight` and `finsight_test`), Python 3.13. Dependencies are pinned in `requirements.txt` (regenerate with `pip freeze > requirements.txt` after installing or removing a package). Database URLs and `OPENDART_API_KEY` come from `.env` (gitignored; keys listed in `.env.example`). OpenDART: client implemented; ingestion script not yet. Planned but not implemented: pgvector, LLM/RAG, AWS.
 ## Setup on a new machine
 - Create the venv with `python3.13 -m venv .venv` (on Ubuntu/WSL the system `python3` is 3.12), then `pip install -r requirements.txt`
 - WSL/Ubuntu: `sudo apt-get install postgresql`, then `sudo -u postgres createuser --createdb $USER`, `createdb finsight`, `createdb finsight_test`. `sudo` needs a real terminal (it fails under Claude Code's `!` prefix)
@@ -41,15 +41,17 @@ alembic upgrade head
 - `app/schemas/` — Pydantic models (e.g. `company.py`, `financial_statement.py`)
 - `app/services/` — business logic, one file per domain, only where needed (e.g. `financial_statement_service.py`)
 - `app/repositories/` — data access, one file per domain (e.g. `company_repository.py`); query PostgreSQL through SQLAlchemy and return Pydantic schemas, never ORM objects
-- `app/core/` — shared cross-layer code: configuration (`config.py`, reads `.env`), engine, session factory and the `get_db` request dependency (`database.py`), domain exceptions (`exceptions.py`)
+- `app/core/` — shared cross-layer code: configuration (`config.py`, reads `.env`), engine, session factory and the `get_db` request dependency (`database.py`), domain exceptions (`exceptions.py`, including `OpenDartError` for OpenDART failures)
+- `app/clients/` — wrappers for external APIs (`opendart_client.py`: `fetch_financial_statement` calls OpenDART's `fnlttSinglAcntAll` endpoint and returns a `FinancialStatement` schema; returns `None` when there is no data or a required account is missing, raises `OpenDartError` on HTTP or API errors)
 - `app/models/` — SQLAlchemy ORM models (`company.py`, `financial_statement.py`), all inheriting from the single `Base` in `base.py`
 - `tests/` — pytest tests, one file per domain (e.g. `test_financial_statements.py`); tests send requests through the whole app with `TestClient`; `conftest.py` points the app at `finsight_test`, then drops, recreates and seeds the tables once per test session (seed only the rows tests need)
 - `alembic/` — migrations; `env.py` takes the URL from `Config` and compares against `Base.metadata`, so every model must be imported there or autogenerate misses it (or drops its table)
 
 ## Architecture rules
+- OpenDART data is loaded ahead of time by an ingestion script, not fetched on demand: API routes only read from PostgreSQL and never call OpenDART
 - Layering: Router → Service → Repository → Database
 - Routers handle HTTP only: read path/query parameters and request bodies, call the layer below, and convert the result into an HTTP response (status code + `response_model`). No business logic in routers.
-- Services contain business logic: rules and decisions about the domain (e.g. deciding when stored financial data is stale and must be refreshed from OpenDART). Services know nothing about HTTP.
+- Services contain business logic: rules and decisions about the domain (e.g. deciding which OpenDART data to ingest and how to save it). Services know nothing about HTTP.
 - Repositories handle data access only: the only layer that knows where and how data is stored (PostgreSQL). No business rules, no HTTP.
 - Introduce a service layer when a route needs logic beyond a single repository call (combining sources, applying rules, coordinating multiple repositories). Do not create pass-through services.
 - Current state: `financial_statements.py` calls `financial_statement_service.py`, which coordinates two repositories (checks the company exists, then fetches its statements or one statement by year). `companies.py` calls `company_repository.py` directly because each of its routes is a single repository call; a company service would only pass calls through.
