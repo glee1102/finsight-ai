@@ -9,7 +9,7 @@ An AI-powered tool that finds and analyzes financial statements about a company.
 5. AI analysis — LLM/RAG over financial documents with pgvector
 6. Deployment — Docker and AWS
 ## Tech stack
-Installed: FastAPI, uvicorn, pytest, httpx2 (for FastAPI's `TestClient` and the OpenDART client), python-dotenv, SQLAlchemy 2.x, psycopg 3 (`psycopg[binary]`), Alembic, PostgreSQL (Postgres.app on macOS, PostgreSQL 16 from apt on WSL/Ubuntu; databases `finsight` and `finsight_test`), Python 3.13. Dependencies are pinned in `requirements.txt` (regenerate with `pip freeze > requirements.txt` after installing or removing a package). Database URLs and `OPENDART_API_KEY` come from `.env` (gitignored; keys listed in `.env.example`). OpenDART: client and ingestion service implemented; ingestion script not yet. Planned but not implemented: pgvector, LLM/RAG, AWS.
+Installed: FastAPI, uvicorn, pytest, httpx2 (for FastAPI's `TestClient` and the OpenDART client), python-dotenv, SQLAlchemy 2.x, psycopg 3 (`psycopg[binary]`), Alembic, PostgreSQL (Postgres.app on macOS, PostgreSQL 16 from apt on WSL/Ubuntu; databases `finsight` and `finsight_test`), Python 3.13. Dependencies are pinned in `requirements.txt` (regenerate with `pip freeze > requirements.txt` after installing or removing a package). Database URLs and `OPENDART_API_KEY` come from `.env` (gitignored; keys listed in `.env.example`). OpenDART: client, ingestion service and script implemented (`python -m scripts.ingest_financial_data` loads the years listed in `main()` for every company already in `companies`; the company list itself is not loaded yet). Planned but not implemented: pgvector, LLM/RAG, AWS.
 ## Setup on a new machine
 - Create the venv with `python3.13 -m venv .venv` (on Ubuntu/WSL the system `python3` is 3.12), then `pip install -r requirements.txt`
 - WSL/Ubuntu: `sudo apt-get install postgresql`, then `sudo -u postgres createuser --createdb $USER`, `createdb finsight`, `createdb finsight_test`. `sudo` needs a real terminal (it fails under Claude Code's `!` prefix)
@@ -45,6 +45,7 @@ alembic upgrade head
 - `app/clients/` — wrappers for external APIs (`opendart_client.py`: `fetch_financial_statement` calls OpenDART's `fnlttSinglAcntAll` endpoint and returns a `FinancialStatement` schema; returns `None` when there is no data or a required account is missing, raises `OpenDartError` on HTTP or API errors, including timeouts and connection failures, which it wraps from `httpx2.HTTPError` with `from e`)
 - `app/models/` — SQLAlchemy ORM models (`company.py`, `financial_statement.py`), all inheriting from the single `Base` in `base.py`
 - `tests/` — pytest tests, one file per domain (e.g. `test_financial_statements.py`); tests send requests through the whole app with `TestClient`; `conftest.py` points the app at `finsight_test`, then drops, recreates and seeds the tables once per test session (seed only the rows tests need)
+- `scripts/` — command-line entry points, run from the project root with `python -m scripts.<name>` (`ingest_financial_data.py`: opens a session with `SessionLocal`, calls `opendart_service`, prints the summary)
 - `alembic/` — migrations; `env.py` takes the URL from `Config` and compares against `Base.metadata`, so every model must be imported there or autogenerate misses it (or drops its table)
 
 ## Architecture rules
