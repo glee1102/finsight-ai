@@ -2,6 +2,7 @@ from app.schemas.financial_statement import FinancialStatement
 from app.models.financial_statement import FinancialStatement as FinancialStatementModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from sqlalchemy.dialects.postgresql import insert
 
 def find_financial_statements(session: Session, corp_code:str, year:int | None = None) -> list[FinancialStatement]: #returns a list of financial statements based on company
     result = []
@@ -23,3 +24,18 @@ def find_financial_statement(session: Session, corp_code: str, year: int) -> Fin
         return None
     financial_statement = FinancialStatement.model_validate(financial_statement_model, from_attributes=True)
     return financial_statement
+
+def upsert_financial_statement(session: Session, financial_statement: FinancialStatement) -> None:
+    pydantic_dict = financial_statement.model_dump()
+    statement = insert(FinancialStatementModel).values(pydantic_dict)
+    upsert = statement.on_conflict_do_update(
+        index_elements=["corp_code", "year"],
+        set_= {
+            "revenue": statement.excluded.revenue,
+            "net_income": statement.excluded.net_income,
+            "total_assets": statement.excluded.total_assets
+        }
+    ) 
+    session.execute(upsert)
+ 
+
