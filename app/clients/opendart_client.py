@@ -12,9 +12,14 @@ def fetch_financial_statement(corp_code: str, bsns_year: int, reprt_code: str = 
         "reprt_code": reprt_code,
         "fs_div": fs_div
     }
-    
-    response = httpx2.get(URL, params=params, timeout=10.0)
 
+    try:
+        response = httpx2.get(URL, params=params, timeout=10.0)
+    except httpx2.HTTPError as e:
+        raise OpenDartError(
+            f"openDART HTTP {e} for corp_code={corp_code}, bsns_year={bsns_year}"
+        ) from e 
+    
     if response.status_code != 200:
         raise OpenDartError(
             f"openDART HTTP {response.status_code} for corp_code={corp_code}, bsns_year={bsns_year}"
