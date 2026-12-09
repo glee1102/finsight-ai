@@ -40,7 +40,7 @@ alembic upgrade head
 - `app/api/v1/` — routers (HTTP layer), one file per domain (e.g. `companies.py`, `financial_statements.py`)
 - `app/schemas/` — Pydantic models (e.g. `company.py`, `financial_statement.py`)
 - `app/services/` — business logic, one file per domain, only where needed (e.g. `financial_statement_service.py`)
-- `app/repositories/` — data access, one file per domain (e.g. `company_repository.py`); query PostgreSQL through SQLAlchemy and return Pydantic schemas, never ORM objects
+- `app/repositories/` — data access, one file per domain (e.g. `company_repository.py`); query PostgreSQL through SQLAlchemy and return Pydantic schemas, never ORM objects; writes take a Pydantic schema and never commit (the service owns the transaction), e.g. `upsert_financial_statement` (`INSERT ... ON CONFLICT (corp_code, year) DO UPDATE`, so re-running ingestion is idempotent)
 - `app/core/` — shared cross-layer code: configuration (`config.py`, reads `.env`), engine, session factory and the `get_db` request dependency (`database.py`), domain exceptions (`exceptions.py`, including `OpenDartError` for OpenDART failures)
 - `app/clients/` — wrappers for external APIs (`opendart_client.py`: `fetch_financial_statement` calls OpenDART's `fnlttSinglAcntAll` endpoint and returns a `FinancialStatement` schema; returns `None` when there is no data or a required account is missing, raises `OpenDartError` on HTTP or API errors)
 - `app/models/` — SQLAlchemy ORM models (`company.py`, `financial_statement.py`), all inheriting from the single `Base` in `base.py`
