@@ -5,7 +5,7 @@ An AI-powered tool that finds and analyzes financial statements about a company.
 1. Project setup — done
 2. REST API with hardcoded data — done (`GET /companies`, `GET /companies/{corp_code}`, `GET /companies/{corp_code}/financial-statements`, `GET /companies/{corp_code}/financial-statements/{year}`, optional `?year=` filter on the list route). Exit criteria met: every route has passing tests (so Phase 3's repository swap can be verified)
 3. Database — done: PostgreSQL with Alembic migrations; only the repositories changed (engine and session factory, ORM models, first migration creating `companies` and `financial_statements`, repositories query the database, one session per request via `Depends(get_db)`). Exit criteria met: all route tests pass against the `finsight_test` database
-4. Real data — current: fetch financial statements from OpenDART into the database
+4. Real data — current: fetch financial statements from OpenDART into the database. Exit criteria: all tests pass (including company ingestion); financial statements loaded for all listed companies, with the loaded/skipped/failed counts recorded
 5. AI analysis — LLM/RAG over financial documents with pgvector
 6. Deployment — Docker and AWS
 ## Tech stack
