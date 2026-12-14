@@ -21,6 +21,8 @@ def find_company(session: Session, corp_code: str) -> Company | None:
     return company
 
 def upsert_companies(session: Session, companies: list[Company]) -> None:
+    if not companies:
+        return 
     list_dicts = []
     for company in companies:
         company_dict = company.model_dump()
