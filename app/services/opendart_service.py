@@ -3,6 +3,9 @@ from sqlalchemy.orm import Session
 from app.repositories import company_repository, financial_statement_repository
 from app.clients import opendart_client
 from app.core.exceptions import OpenDartError
+import logging
+
+logger = logging.getLogger(__name__)
 
 @dataclass
 class IngestionSummary:
@@ -22,11 +25,14 @@ def ingest_financial_statements(session: Session, years: list[int]) -> Ingestion
     for company in companies:
         for year in years:
             summary.attempted += 1
+            if summary.attempted % 300 == 0:
+                logger.info("Progress: %s", summary)
             try:
                 financial_statement = opendart_client.fetch_financial_statement(company.corp_code, year)
-            except OpenDartError: 
+            except OpenDartError as e: 
                 session.rollback()
                 summary.failed += 1
+                logger.warning("Failed to fetch %s for %s: %s", company.corp_code, year, e)
                 continue
 
             if financial_statement is None:
@@ -49,3 +55,4 @@ def ingest_companies(session: Session) -> CompanyIngestionSummary:
     summary.list_loaded = len(listed)
     summary.total_fetched = len(company_list)
     return summary
+
