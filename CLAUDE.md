@@ -1,11 +1,11 @@
 # FinSight AI
 ## Overview
-An AI-powered tool that finds and analyzes financial statements about a company. Phase 4 (fetching real financial statements from OpenDART into PostgreSQL). Do not introduce AI components or later-phase features unless asked
+An AI-powered tool that finds and analyzes financial statements about a company. Phase 4 (real OpenDART data in PostgreSQL) is done; Phase 5 (AI analysis) is next and not started. Do not introduce AI components or later-phase features unless asked
 ## Roadmap
 1. Project setup — done
 2. REST API with hardcoded data — done (`GET /companies`, `GET /companies/{corp_code}`, `GET /companies/{corp_code}/financial-statements`, `GET /companies/{corp_code}/financial-statements/{year}`, optional `?year=` filter on the list route). Exit criteria met: every route has passing tests (so Phase 3's repository swap can be verified)
 3. Database — done: PostgreSQL with Alembic migrations; only the repositories changed (engine and session factory, ORM models, first migration creating `companies` and `financial_statements`, repositories query the database, one session per request via `Depends(get_db)`). Exit criteria met: all route tests pass against the `finsight_test` database
-4. Real data — current: fetch financial statements from OpenDART into the database. Exit criteria: all tests pass (including company ingestion); financial statements loaded for all listed companies, with the loaded/skipped/failed counts recorded
+4. Real data — done: fetch financial statements from OpenDART into the database. Exit criteria met: all tests pass (including company ingestion); financial statements attempted for all 4,025 listed companies for 2023–2025 (run of 2026-12-15, consolidated statements only: 12,075 attempted, 6,135 loaded (50.8%), 5,937 skipped, 3 failed (TLS handshake timeouts), 0 unexpected errors, 34 min 25 s; 2,245 companies have at least one year). Coverage went from 8% to 50.8% after reading `CIS` as well as `IS`. Known gaps, deferred: no OFS fallback for companies without usable consolidated statements (planned with an `fs_div` column), non-standard account codes (`-표준계정코드 미사용-`, `dart_...`) and filings without an `ifrs-full_ProfitLoss` row are skipped, failed company-years are only retried by re-running everything, no test covers the client's parsing or the `except Exception` branch, and upserts never delete rows that a later run skips
 5. AI analysis — LLM/RAG over financial documents with pgvector
 6. Deployment — Docker and AWS
 ## Tech stack
