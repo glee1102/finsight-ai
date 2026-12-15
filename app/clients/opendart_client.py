@@ -45,10 +45,10 @@ def fetch_financial_statement(corp_code: str, bsns_year: int, reprt_code: str = 
         if row["sj_div"] == "BS" and row["account_id"] == "ifrs-full_Assets":
             total_assets = row["thstrm_amount"]
             
-        if row["sj_div"] == "IS" and row["account_id"] == "ifrs-full_Revenue":
+        if row["sj_div"] in ["IS", "CIS"] and row["account_id"] == "ifrs-full_Revenue":
             revenue = row["thstrm_amount"]
             
-        if row["sj_div"] == "IS" and row["account_id"] == "ifrs-full_ProfitLoss":
+        if row["sj_div"] in ["IS", "CIS"] and row["account_id"] == "ifrs-full_ProfitLoss":
             net_income = row["thstrm_amount"]
 
     if total_assets is None or revenue is None or net_income is None:
