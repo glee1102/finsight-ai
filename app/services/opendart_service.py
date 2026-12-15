@@ -34,7 +34,12 @@ def ingest_financial_statements(session: Session, years: list[int]) -> Ingestion
                 summary.failed += 1
                 logger.warning("Failed to fetch %s for %s: %s", company.corp_code, year, e)
                 continue
-
+            except Exception:
+                session.rollback()
+                summary.failed += 1
+                logger.exception("Unexpected Error: %s for %s", company.corp_code, year)
+                continue
+            
             if financial_statement is None:
                 summary.skipped += 1
             else: 
