@@ -51,7 +51,7 @@ def fetch_financial_statement(corp_code: str, bsns_year: int, reprt_code: str = 
         if row["sj_div"] in ["IS", "CIS"] and row["account_id"] == "ifrs-full_ProfitLoss":
             net_income = row["thstrm_amount"]
 
-    if total_assets is None or revenue is None or net_income is None:
+    if not total_assets or not revenue or not net_income:
         return None
     return FinancialStatement(corp_code = corp_code, year = bsns_year, revenue = revenue, net_income = net_income, total_assets = total_assets)
 
